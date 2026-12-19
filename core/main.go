@@ -30,8 +30,13 @@ func main() {
 
 	tkns := t.Tokenize("これは例文です。")
 
+	wordMap := make(map[string]*Word)
 	for _, tkn := range tkns {
-		fmt.Println(tkn)
+		wordMap[tkn.Surface] = &Word{WordStr: tkn.Surface, Known: false}
+	}
+	markWordsAsKnown(db, wordMap)
+	for _, el := range wordMap {
+		fmt.Println(el)
 	}
 }
 
