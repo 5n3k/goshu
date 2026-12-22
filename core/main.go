@@ -4,15 +4,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/ikawaha/kagome-dict/ipa"
-    "github.com/ikawaha/kagome/v2/tokenizer"
 	_ "github.com/mattn/go-sqlite3"
 )
-
-type Word struct {
-	WordStr string
-	Known bool
-}
 
 func main() {
 	dbPath := "./db/goshu.db"
@@ -23,16 +16,14 @@ func main() {
 		log.Fatal(err)
 	}
 
-	t, err := tokenizer.New(ipa.Dict())
+	tokenizer, err := initTokenizer()
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	tkns := t.Tokenize("これは例文です。")
-
-	wordMap := make(map[string]*Word)
-	for _, tkn := range tkns {
-		wordMap[tkn.Surface] = &Word{WordStr: tkn.Surface, Known: false}
+	wordMap, err := tokenizer.tokenizeStr("猫が美の塊だったということを、大ていの註釈者は言い落している、この俺を除けばね。")
+	if err != nil {
+		log.Fatal(err)
 	}
 	markWordsAsKnown(db, wordMap)
 	for _, el := range wordMap {
