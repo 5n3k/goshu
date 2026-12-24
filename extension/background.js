@@ -1,0 +1,21 @@
+const BACKEND_URL = "http://127.0.0.1:8080";
+
+browser.runtime.onMessage.addListener((msg, sender) => {
+    if (msg.action === "getUnknownWords") {
+       return getUnknownWords(msg.str);
+    }
+});
+
+async function getUnknownWords(str) {
+	const params = new URLSearchParams({ str });
+
+	const response = await fetch(
+        `${BACKEND_URL}/query?${params}`
+    );
+
+	if (!response.ok) {
+		throw new Error(`HTTP error: ${response.status}`);
+	}
+
+	return response.text();
+}

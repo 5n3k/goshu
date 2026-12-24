@@ -1,0 +1,21 @@
+{
+	"manifest_version": 3,
+	"name": "goshu",
+	"version": "0.1.0",
+
+	"host_permissions": [
+		"http://127.0.0.1/*"
+	],
+
+	"background": {
+		"scripts": ["background.js"]
+	},
+
+	"content_scripts": [
+		{
+			"matches": ["https://*/*"],
+			"js": ["content.js"],
+			"css": ["highlight.css"]
+		}
+	]
+}
