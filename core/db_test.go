@@ -221,6 +221,7 @@ func TestInsertNewWords(t *testing.T) {
 	tests := []struct {
 		name          string
 		words         []string
+		ignore        bool
 		expectedWords []string
 	}{
 		{
@@ -241,7 +242,13 @@ func TestInsertNewWords(t *testing.T) {
 		{
 			name:          "duplicate words",
 			words:         []string{"猫", "犬", "猫"},
-			expectedWords: []string{"猫", "犬", "猫"},
+			expectedWords: []string{"猫", "犬"},
+		},
+		{
+			name:          "insert ignored words",
+			words:         []string{"猫", "犬", "鳥"},
+			ignore:        true,
+			expectedWords: []string{"猫", "犬", "鳥"},
 		},
 	}
 
@@ -253,12 +260,14 @@ func TestInsertNewWords(t *testing.T) {
 			}
 			defer db.Close()
 
-			err = insertNewWords(db, tt.words)
+			err = insertNewWords(db, tt.words, tt.ignore)
 			if err != nil {
 				t.Fatalf("insertNewWords() error = %v", err)
 			}
 
-			rows, err := db.Query("SELECT word FROM vocabulary ORDER BY id")
+			rows, err := db.Query(
+				"SELECT word FROM vocabulary ORDER BY id",
+			)
 			if err != nil {
 				t.Fatalf("query error = %v", err)
 			}
@@ -279,7 +288,11 @@ func TestInsertNewWords(t *testing.T) {
 			}
 
 			if !slices.Equal(actualWords, tt.expectedWords) {
-				t.Errorf("got %v, want %v", actualWords, tt.expectedWords)
+				t.Errorf(
+					"got %v, want %v",
+					actualWords,
+					tt.expectedWords,
+				)
 			}
 		})
 	}
@@ -297,9 +310,10 @@ func prepareTestDb(t *testing.T) (*sql.DB, error) {
 	_, err = db.Exec(`
 		CREATE TABLE vocabulary (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			word TEXT NOT NULL,
+			word TEXT NOT NULL UNIQUE,
 			known INTEGER,
-			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			ignore INTEGER
 		);
 	`)
 	if err != nil {

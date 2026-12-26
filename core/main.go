@@ -49,7 +49,10 @@ func main() {
 			log.Printf("Failed to sync with Anki deck: %v\n", err)
 		}
 	}
-	
+
+	// TODO: refactor to function or DB set up
+	ignoredWords := []string{"を", "に", "で", "が", "の", "や", "は", "ら", "。", "・", "（", "）"}
+	insertNewWords(db, ignoredWords, true)	
 
 	tokenizer, err := initTokenizer()
 	if err != nil {

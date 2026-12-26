@@ -91,7 +91,8 @@ func initializeDb(db *sql.DB) error {
 		CREATE TABLE IF NOT EXISTS vocabulary (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			word TEXT NOT NULL UNIQUE,
-			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+			created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+			ignore INTEGER
 		);
 	`
 	_, err := db.Exec(query)
@@ -142,16 +143,26 @@ func markWordsAsKnown(db *sql.DB, words map[string]*Word) error {
 	return nil
 }
 
-func insertNewWords(db *sql.DB, words []string) error {
+func insertNewWords(db *sql.DB, words []string, ignore bool) error {
 	if len(words) == 0 {
 		return nil
 	}
 
-	query := sq.Insert("vocabulary").
-		Columns("word")
-	
+	var query sq.InsertBuilder
+	if !ignore {
+		query = sq.Insert("vocabulary").
+			Columns("word")
+	} else {
+		query = sq.Insert("vocabulary").
+			Columns("word", "ignore")
+	}
+
 	for _, word := range words {
-		query = query.Values(word)
+		if !ignore {
+			query = query.Values(word)
+		} else {
+			query = query.Values(word, 1)
+		}
 	}
 
 	query = query.Suffix("ON CONFLICT (word) DO NOTHING")
@@ -165,7 +176,6 @@ func insertNewWords(db *sql.DB, words []string) error {
 	return err
 }
 
-// TODO: make sure words are unique in DB
 func syncWithAnkiDeck(deckName string, db *sql.DB) error {
 	postReq, err := json.Marshal(map[string]any {
 		"action": "findNotes",
@@ -192,7 +202,7 @@ func syncWithAnkiDeck(deckName string, db *sql.DB) error {
 	}
 
 	if noteIds.Error != nil {
-		return fmt.Errorf("%s", noteIds.Error)
+		return fmt.Errorf("%s", *noteIds.Error)
 	}
 
 	if len(noteIds.Result) == 0 {
@@ -224,7 +234,7 @@ func syncWithAnkiDeck(deckName string, db *sql.DB) error {
 	}
 
 	if cards.Error != nil {
-		return fmt.Errorf("%s", noteIds.Error)
+		return fmt.Errorf("%s", *noteIds.Error)
 	}
 
 	if len(cards.Result) == 0 {
@@ -236,7 +246,7 @@ func syncWithAnkiDeck(deckName string, db *sql.DB) error {
 			words = append(words, word.Fields.WordDictionaryForm.Value)
 	}
 
-	err = insertNewWords(db, words)
+	err = insertNewWords(db, words, false)
 	if err != nil {
 		return err
 	}
