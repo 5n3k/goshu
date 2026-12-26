@@ -90,7 +90,7 @@ func initializeDb(db *sql.DB) error {
 	query := `
 		CREATE TABLE IF NOT EXISTS vocabulary (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			word TEXT NOT NULL,
+			word TEXT NOT NULL UNIQUE,
 			created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 		);
 	`
@@ -153,6 +153,8 @@ func insertNewWords(db *sql.DB, words []string) error {
 	for _, word := range words {
 		query = query.Values(word)
 	}
+
+	query = query.Suffix("ON CONFLICT (word) DO NOTHING")
 
 	sqlQuery, args, err := query.ToSql()
 	if err != nil {
