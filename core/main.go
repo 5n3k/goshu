@@ -6,7 +6,12 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/gin-gonic/gin"
+	"flag"
 )
+
+type args struct {
+	SyncDeckName string
+}
 
 func getUnknownKeys(words map[string]*Word) []string {
 	unknown := []string{}
@@ -18,7 +23,18 @@ func getUnknownKeys(words map[string]*Word) []string {
 	return unknown
 }
 
+func parseArgs() *args {
+	syncPtr := flag.String("s", "", "Anki deckname to sync with")
+	flag.Parse()
+	
+	return &args{
+		SyncDeckName: *syncPtr,
+	}
+}
+
 func main() {
+	args := parseArgs()
+
 	dbPath := "./db/goshu.db"
 
 	db, err := getDb(dbPath)
@@ -26,6 +42,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	if args.SyncDeckName != "" {
+		err := syncWithAnkiDeck(args.SyncDeckName, db)
+		if err != nil {
+			log.Printf("Failed to sync with Anki deck: %v\n", err)
+		}
+	}
+	
 
 	tokenizer, err := initTokenizer()
 	if err != nil {

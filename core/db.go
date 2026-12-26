@@ -2,11 +2,49 @@ package main
 
 import (
 	"os"
+	"fmt"
+	"bytes"
+	"encoding/json"
+	"net/http"
 
 	"database/sql"
 	sq "github.com/Masterminds/squirrel"
 
 )
+
+const (
+	ANKI_CONNECT_IP = "127.0.0.1"
+	ANKI_CONNECT_PORT = 8765
+)
+
+type AnkiConnectResponse[T any] struct {
+	Result T 	   `json:"result"`
+	Error  *string `json:"error"`
+}
+
+type Field struct {
+	Value string `json:"value"`
+	Order int    `json:"order"`
+}
+
+type VocabularyFields struct {
+    WordDictionaryForm Field `json:"wordDictionaryForm"`
+	Sentence 		   Field `json:"sentence"`
+	Reading 		   Field `json:"reading"`
+	Definition 		   Field `json:"definition"`
+	WordAudio 		   Field `json:"wordAudio"`
+	SentenceAudio 	   Field `json:"sentenceAudio"`
+	Picture 		   Field `json:"picture"`
+	PitchAccent 	   Field `json:"pitchAccent"`
+	Frequency  		   Field `json:"frequency"`
+}
+
+type Note struct {
+    NoteID    int64            		      `json:"noteId"`
+    ModelName string           		      `json:"modelName"`
+    Tags      []string         		      `json:"tags"`
+    Fields    VocabularyFields            `json:"fields"`
+}
 
 func getDb(dbPath string) (*sql.DB, error) {
 	_, err := os.Stat(dbPath)
@@ -124,3 +162,84 @@ func insertNewWords(db *sql.DB, words []string) error {
 	_, err = db.Exec(sqlQuery, args...)
 	return err
 }
+
+// TODO: make sure words are unique in DB
+func syncWithAnkiDeck(deckName string, db *sql.DB) error {
+	postReq, err := json.Marshal(map[string]any {
+		"action": "findNotes",
+    	"version": 5,
+    	"params": map[string]string {
+			"query": fmt.Sprintf("deck:%q", deckName),
+    	},
+	})
+	if err != nil {
+		return err
+	}
+	
+	postBody := bytes.NewBuffer(postReq)
+	resp, err := http.Post(fmt.Sprintf("http://%s:%d", ANKI_CONNECT_IP, ANKI_CONNECT_PORT), "application/json", postBody)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	
+	var noteIds AnkiConnectResponse[[]int64]
+	err = json.NewDecoder(resp.Body).Decode(&noteIds)
+	if err != nil {
+		return err
+	}
+
+	if noteIds.Error != nil {
+		return fmt.Errorf("%s", noteIds.Error)
+	}
+
+	if len(noteIds.Result) == 0 {
+		return nil
+	}
+
+	postReq, err = json.Marshal(map[string]any {
+		"action": "notesInfo",
+    	"version": 5,
+    	"params": map[string]any {
+    	    "notes": noteIds.Result,
+    	},
+	})
+	if err != nil {
+		return err
+	}
+
+	postBody = bytes.NewBuffer(postReq)
+	respInfo, err := http.Post(fmt.Sprintf("http://%s:%d", ANKI_CONNECT_IP, ANKI_CONNECT_PORT), "application/json", postBody)
+	if err != nil {
+		return err
+	}
+	defer respInfo.Body.Close()
+
+	var cards AnkiConnectResponse[[]Note]
+	err = json.NewDecoder(respInfo.Body).Decode(&cards)
+	if err != nil {
+		return err
+	}
+
+	if cards.Error != nil {
+		return fmt.Errorf("%s", noteIds.Error)
+	}
+
+	if len(cards.Result) == 0 {
+		return nil
+	}
+
+	words := make([]string, len(cards.Result))
+	for _, word := range cards.Result {
+			words = append(words, word.Fields.WordDictionaryForm.Value)
+	}
+
+	err = insertNewWords(db, words)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+
