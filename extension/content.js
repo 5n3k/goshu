@@ -23,7 +23,6 @@ document.addEventListener("keydown", async (event) => {
     } catch (error) {
         console.error(error);
     }
-
     
 });
 
@@ -77,6 +76,7 @@ function highlightUnknownWords(node, unknownWords) {
         const span = document.createElement("span");
         span.className = "unknown-word";
         span.textContent = match[0];
+
         fragment.appendChild(span);
 
         last = match.index + match[0].length;
@@ -94,3 +94,49 @@ function highlightUnknownWords(node, unknownWords) {
 
     node.replaceWith(fragment);
 }
+
+function createPopup() {
+    const popup = document.createElement("div");
+
+    popup.id = "goshu-actions";
+    popup.hidden = true;
+
+    popup.innerHTML = `<h3 id="word-actions"></h3>
+        <button id="ignore-word">Ignore word</botton>`;
+
+    document.body.appendChild(popup);
+    return popup;
+}
+
+const popup = createPopup();
+const ignoreWordBtn = popup.querySelector("#ignore-word");
+
+// TODO: make popup pretty
+ignoreWordBtn.addEventListener("click", async (event) => {
+    word = popup.querySelector("#word-actions").textContent;
+
+    try {
+        const response = await browser.runtime.sendMessage({
+            action: "ignoreWord",
+            word: word
+        });
+        // TODO: refresh highlights
+    } catch (error) {
+        console.log(error);
+    }
+});
+
+document.addEventListener("click", event => {
+    const span = event.target.closest(".unknown-word");
+
+    if (span) {
+        const rect = span.getBoundingClientRect();
+
+        popup.querySelector("#word-actions").textContent = span.textContent;
+        popup.style.left = `${rect.left}px`;
+        popup.style.top = `${rect.bottom + 5}px`;
+        popup.hidden = false;
+    } else if (!popup.contains(event.target)) {
+        popup.hidden = true;
+    }
+});
