@@ -15,8 +15,17 @@
     z-index: 99999;
 }
 
-
 #goshu-actions h3 {
     margin: 0;
 }
 
+#ignore-word {
+    border: 1px solid;
+    border-radius: 12px;
+    background-color: dimgray;
+    border-color: black;
+}
+
+#ignore-word:hover {
+    background-color: #808080;
+}
