@@ -95,6 +95,7 @@ function highlightUnknownWords(node, unknownWords) {
     node.replaceWith(fragment);
 }
 
+// TODO: make popup pretty
 function createPopup() {
     const popup = document.createElement("div");
 
@@ -102,7 +103,8 @@ function createPopup() {
     popup.hidden = true;
 
     popup.innerHTML = `<h3 id="word-actions"></h3>
-        <button id="ignore-word">Ignore word</botton>`;
+        <button id="add-word-as-known" class="popup-button">Add word</button>
+        <button id="ignore-word" class="popup-button">Ignore word</botton>`;
 
     document.body.appendChild(popup);
     return popup;
@@ -110,8 +112,8 @@ function createPopup() {
 
 const popup = createPopup();
 const ignoreWordBtn = popup.querySelector("#ignore-word");
+const addWordAsKnownBtn = popup.querySelector("#add-word-as-known");
 
-// TODO: make popup pretty
 ignoreWordBtn.addEventListener("click", async (event) => {
     word = popup.querySelector("#word-actions").textContent;
 
@@ -120,7 +122,33 @@ ignoreWordBtn.addEventListener("click", async (event) => {
             action: "ignoreWord",
             word: word
         });
-        // TODO: refresh highlights
+
+        removeHighlight(word);
+    } catch (error) {
+        console.log(error);
+    }
+});
+
+function removeHighlight(word) {
+    const spans = document.querySelectorAll(".unknown-word");
+
+    for (const span of spans) {
+        if (span.textContent == word) {
+            span.replaceWith(document.createTextNode(span.textContent));
+        }
+    }
+}
+
+addWordAsKnownBtn.addEventListener("click", async (event) => {
+    word = popup.querySelector("#word-actions").textContent;
+
+    try {
+        const response = await browser.runtime.sendMessage({
+            action: "addWordAsKnown",
+            word: word
+        });
+
+        removeHighlight(word);
     } catch (error) {
         console.log(error);
     }

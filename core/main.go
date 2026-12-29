@@ -88,12 +88,25 @@ func main() {
 
 		if word == "" {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "Missing str parameter",
+				"error": "Missing word parameter",
 			})
 			return
 		}
 		words := []string{word}
 		insertNewWords(db, words, true)
+	})
+
+	r.GET("/add-known", func(c *gin.Context) {
+		word := c.Query("word")
+
+		if word == "" {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "Missing word parameter",
+			})
+			return
+		}
+		words := []string{word}
+		insertNewWords(db, words, false)
 	})
 
 	r.Run(":8080")

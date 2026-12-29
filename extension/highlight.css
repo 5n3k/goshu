@@ -19,13 +19,13 @@
     margin: 0;
 }
 
-#ignore-word {
+.popup-button {
     border: 1px solid;
     border-radius: 12px;
     background-color: dimgray;
     border-color: black;
 }
 
-#ignore-word:hover {
+.popup-button:hover {
     background-color: #808080;
 }
