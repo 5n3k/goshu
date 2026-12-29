@@ -61,6 +61,8 @@ func main() {
 
 	r := gin.Default()
 
+
+	// TODO: move endpoints to separate function
 	r.GET("/query", func(c *gin.Context) {
 		str := c.Query("str")
 		
@@ -79,6 +81,32 @@ func main() {
 		unknownWords := getUnknownKeys(wordMap)
 		
 		c.JSON(http.StatusOK, unknownWords)
+	})
+
+	r.GET("/ignore", func(c *gin.Context) {
+		word := c.Query("word")
+
+		if word == "" {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "Missing word parameter",
+			})
+			return
+		}
+		words := []string{word}
+		insertNewWords(db, words, true)
+	})
+
+	r.GET("/add-known", func(c *gin.Context) {
+		word := c.Query("word")
+
+		if word == "" {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "Missing word parameter",
+			})
+			return
+		}
+		words := []string{word}
+		insertNewWords(db, words, false)
 	})
 
 	r.Run(":8080")

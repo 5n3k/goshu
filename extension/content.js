@@ -23,7 +23,6 @@ document.addEventListener("keydown", async (event) => {
     } catch (error) {
         console.error(error);
     }
-
     
 });
 
@@ -77,6 +76,7 @@ function highlightUnknownWords(node, unknownWords) {
         const span = document.createElement("span");
         span.className = "unknown-word";
         span.textContent = match[0];
+
         fragment.appendChild(span);
 
         last = match.index + match[0].length;
@@ -94,3 +94,77 @@ function highlightUnknownWords(node, unknownWords) {
 
     node.replaceWith(fragment);
 }
+
+// TODO: make popup pretty
+function createPopup() {
+    const popup = document.createElement("div");
+
+    popup.id = "goshu-actions";
+    popup.hidden = true;
+
+    popup.innerHTML = `<h3 id="word-actions"></h3>
+        <button id="add-word-as-known" class="popup-button">Add word</button>
+        <button id="ignore-word" class="popup-button">Ignore word</botton>`;
+
+    document.body.appendChild(popup);
+    return popup;
+}
+
+const popup = createPopup();
+const ignoreWordBtn = popup.querySelector("#ignore-word");
+const addWordAsKnownBtn = popup.querySelector("#add-word-as-known");
+
+ignoreWordBtn.addEventListener("click", async (event) => {
+    word = popup.querySelector("#word-actions").textContent;
+
+    try {
+        const response = await browser.runtime.sendMessage({
+            action: "ignoreWord",
+            word: word
+        });
+
+        removeHighlight(word);
+    } catch (error) {
+        console.log(error);
+    }
+});
+
+function removeHighlight(word) {
+    const spans = document.querySelectorAll(".unknown-word");
+
+    for (const span of spans) {
+        if (span.textContent == word) {
+            span.replaceWith(document.createTextNode(span.textContent));
+        }
+    }
+}
+
+addWordAsKnownBtn.addEventListener("click", async (event) => {
+    word = popup.querySelector("#word-actions").textContent;
+
+    try {
+        const response = await browser.runtime.sendMessage({
+            action: "addWordAsKnown",
+            word: word
+        });
+
+        removeHighlight(word);
+    } catch (error) {
+        console.log(error);
+    }
+});
+
+document.addEventListener("click", event => {
+    const span = event.target.closest(".unknown-word");
+
+    if (span) {
+        const rect = span.getBoundingClientRect();
+
+        popup.querySelector("#word-actions").textContent = span.textContent;
+        popup.style.left = `${rect.left}px`;
+        popup.style.top = `${rect.bottom + 5}px`;
+        popup.hidden = false;
+    } else if (!popup.contains(event.target)) {
+        popup.hidden = true;
+    }
+});

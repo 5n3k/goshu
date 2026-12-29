@@ -149,20 +149,15 @@ func insertNewWords(db *sql.DB, words []string, ignore bool) error {
 	}
 
 	var query sq.InsertBuilder
-	if !ignore {
-		query = sq.Insert("vocabulary").
-			Columns("word")
-	} else {
-		query = sq.Insert("vocabulary").
-			Columns("word", "ignore")
+	var ignoreFlag int = 0
+	if ignore {
+		ignoreFlag = 1
 	}
 
+	query = sq.Insert("vocabulary").
+		Columns("word", "ignore")
 	for _, word := range words {
-		if !ignore {
-			query = query.Values(word)
-		} else {
-			query = query.Values(word, 1)
-		}
+		query = query.Values(word, ignoreFlag)
 	}
 
 	query = query.Suffix("ON CONFLICT (word) DO NOTHING")
