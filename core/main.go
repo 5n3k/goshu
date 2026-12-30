@@ -13,11 +13,11 @@ type args struct {
 	SyncDeckName string
 }
 
-func getUnknownKeys(words map[string]*Word) []string {
+func getUnknownKeys(words []*Word) []string {
 	unknown := []string{}
-	for k, v := range words {
-		if !v.Known {
-			unknown = append(unknown, k)
+	for _, w := range words {
+		if !w.Known {
+			unknown = append(unknown, w.DictionaryForm)
 		}
 	}
 	return unknown
@@ -73,12 +73,12 @@ func main() {
 			return
 		}
 
-		wordMap, err := tokenizer.tokenizeStr(str)
+		words , err := tokenizer.tokenizeStr(str)
 		if err != nil {
 			log.Fatal(err)
 		}
-		markWordsAsKnown(db, wordMap)
-		unknownWords := getUnknownKeys(wordMap)
+		markWordsAsKnown(db, words)
+		unknownWords := getUnknownKeys(words)
 		
 		c.JSON(http.StatusOK, unknownWords)
 	})

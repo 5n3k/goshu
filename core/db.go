@@ -92,14 +92,14 @@ func initializeDb(db *sql.DB) error {
 	return err
 }
 
-func markWordsAsKnown(db *sql.DB, words map[string]*Word) error {
+func markWordsAsKnown(db *sql.DB, words []*Word) error {
 	if len(words) == 0 {
 		return nil
 	}
 
 	wordStrs := make([]string, 0, len(words))
 	for _, word := range words {
-		wordStrs = append(wordStrs, word.WordStr)
+		wordStrs = append(wordStrs, word.DictionaryForm)
 	}
 	
 	query, args, err := sq.Select("word").
@@ -130,7 +130,7 @@ func markWordsAsKnown(db *sql.DB, words map[string]*Word) error {
 	}
 
 	for _, w := range words {
-		w.Known = knownWords[w.WordStr]
+		w.Known = knownWords[w.DictionaryForm]
 	}
 
 	return nil
