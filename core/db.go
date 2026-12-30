@@ -22,28 +22,21 @@ type AnkiConnectResponse[T any] struct {
 	Error  *string `json:"error"`
 }
 
+var cardFieldMapping = map[string]string{
+	"Eminent V2.4": "wordDictionaryForm",
+	"Core Japanese Vocabulary-1a335": "Expression",
+}
+
 type Field struct {
 	Value string `json:"value"`
 	Order int    `json:"order"`
-}
-
-type VocabularyFields struct {
-    WordDictionaryForm Field `json:"wordDictionaryForm"`
-	Sentence 		   Field `json:"sentence"`
-	Reading 		   Field `json:"reading"`
-	Definition 		   Field `json:"definition"`
-	WordAudio 		   Field `json:"wordAudio"`
-	SentenceAudio 	   Field `json:"sentenceAudio"`
-	Picture 		   Field `json:"picture"`
-	PitchAccent 	   Field `json:"pitchAccent"`
-	Frequency  		   Field `json:"frequency"`
 }
 
 type Note struct {
     NoteID    int64            		      `json:"noteId"`
     ModelName string           		      `json:"modelName"`
     Tags      []string         		      `json:"tags"`
-    Fields    VocabularyFields            `json:"fields"`
+    Fields    map[string]Field 		      `json:"fields"`
 }
 
 func getDb(dbPath string) (*sql.DB, error) {
@@ -237,8 +230,20 @@ func syncWithAnkiDeck(deckName string, db *sql.DB) error {
 	}
 
 	words := make([]string, len(cards.Result))
-	for _, word := range cards.Result {
-			words = append(words, word.Fields.WordDictionaryForm.Value)
+	for _, note := range cards.Result {
+		fieldName, ok := cardFieldMapping[note.ModelName]
+		if !ok {
+			continue
+		}
+
+		field, ok := note.Fields[fieldName]
+		if !ok {
+			continue
+		}
+
+		if field.Value != "" {
+			words = append(words, field.Value)
+		}
 	}
 
 	err = insertNewWords(db, words, false)
