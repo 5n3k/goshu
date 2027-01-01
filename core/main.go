@@ -11,13 +11,14 @@ import (
 
 type args struct {
 	SyncDeckName string
+	DebugInfo    bool
 }
 
-func getUnknownKeys(words map[string]*Word) []string {
+func getUnknownKeys(words []*Word) []string {
 	unknown := []string{}
-	for k, v := range words {
-		if !v.Known {
-			unknown = append(unknown, k)
+	for _, w := range words {
+		if !w.Known {
+			unknown = append(unknown, w.DictionaryForm)
 		}
 	}
 	return unknown
@@ -25,10 +26,12 @@ func getUnknownKeys(words map[string]*Word) []string {
 
 func parseArgs() *args {
 	syncPtr := flag.String("s", "", "Anki deckname to sync with")
+	debugFlagPtr := flag.Bool("d", false, "Turns on debug information")
 	flag.Parse()
 	
 	return &args{
 		SyncDeckName: *syncPtr,
+		DebugInfo: 	  *debugFlagPtr,
 	}
 }
 
@@ -73,13 +76,18 @@ func main() {
 			return
 		}
 
-		wordMap, err := tokenizer.tokenizeStr(str)
+		words , err := tokenizer.tokenizeStr(str)
 		if err != nil {
 			log.Fatal(err)
 		}
-		markWordsAsKnown(db, wordMap)
-		unknownWords := getUnknownKeys(wordMap)
-		
+
+		if args.DebugInfo {
+			printWords(words)
+		}
+
+		markWordsAsKnown(db, words)
+		unknownWords := getUnknownKeys(words)
+
 		c.JSON(http.StatusOK, unknownWords)
 	})
 
