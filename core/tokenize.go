@@ -63,7 +63,11 @@ func (t *Tokenizer) tokenizeStr(str string) ([]*Word, error) {
 			continue
 		}
 
-		baseForm, _ := tkn.BaseForm()
+		baseForm, ok := tkn.BaseForm()
+		if !ok || baseForm == "" || baseForm == "*" {
+			// maybe change this later if we need them
+			continue
+		}
 
 		words = append(words, &Word{
 			RawForm: tkn.Surface, 

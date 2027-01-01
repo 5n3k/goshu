@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"path/filepath"
 
 	"database/sql"
 	sq "github.com/Masterminds/squirrel"
@@ -47,7 +48,7 @@ func getDb(dbPath string) (*sql.DB, error) {
 
 	dbExists := err == nil
 	if !dbExists {
-		if err := os.MkdirAll("./db", 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
 			return nil, err
 		}
 	}
@@ -222,14 +223,14 @@ func syncWithAnkiDeck(deckName string, db *sql.DB) error {
 	}
 
 	if cards.Error != nil {
-		return fmt.Errorf("%s", *noteIds.Error)
+		return fmt.Errorf("%s", *cards.Error)
 	}
 
 	if len(cards.Result) == 0 {
 		return nil
 	}
 
-	words := make([]string, len(cards.Result))
+	words := make([]string, 0, len(cards.Result))
 	for _, note := range cards.Result {
 		fieldName, ok := cardFieldMapping[note.ModelName]
 		if !ok {
